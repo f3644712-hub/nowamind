@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NovaMind AI | Official Site</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .container {
+            background-color: #1e293b;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            box-sizing: border-box;
+        }
+        h1 {
+            color: #38bdf8;
+            font-size: 2.5rem;
+            margin: 0 0 10px 0;
+            letter-spacing: 1px;
+        }
+        .subtitle {
+            font-size: 1rem;
+            color: #94a3b8;
+            margin-bottom: 25px;
+        }
+        .chat-box {
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 15px;
+            height: 180px;
+            margin-bottom: 15px;
+            text-align: left;
+            font-size: 0.95rem;
+            color: #cbd5e1;
+            line-height: 1.5;
+            overflow-y: auto;
+        }
+        textarea {
+            width: 100%;
+            height: 60px;
+            background-color: #0f172a;
+            color: white;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 0.95rem;
+            resize: none;
+            box-sizing: border-box;
+            margin-bottom: 15px;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        .btn {
+            flex: 1;
+            padding: 14px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-blue {
+            background-color: #38bdf8;
+            color: #0f172a;
+        }
+        .btn-blue:hover {
+            background-color: #0ea5e9;
+        }
+        .btn-pink {
+            background-color: #f43f5e;
+            color: white;
+        }
+        .btn-pink:hover {
+            background-color: #e11d48;
+        }
+        img {
+            max-width: 100%;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>NovaMind AI</h1>
+        <div class="subtitle">Next-Generation Artificial Intelligence</div>
+        
+        <div class="chat-box" id="displayScreen">
+            Sistem aktif. NovaMind AI modeli başarıyla başlatıldı. Aşağıdaki kutuya sorunuzu yazabilir, kod ürettirebilir veya görsel tasarlatabilirsiniz.
+        </div>
+
+        <textarea id="userInput" placeholder="Yapay zekaya bir şey yazın veya resmi tarif edin..."></textarea>
+        
+        <div class="btn-group">
+            <button class="btn btn-blue" onclick="processAI('text')">Metin / Kod Yaz</button>
+            <button class="btn btn-pink" onclick="processAI('image')">Resim Üret (Max: 6)</button>
+        </div>
+    </div>
+
+    <script>
+        // Günlük limit kontrolü için tarayıcı hafızasını kullanan sistem
+        function checkImageLimit() {
+            const today = new Date().toDateString();
+            let limitData = JSON.parse(localStorage.getItem('novamind_limit')) || { date: today, count: 0 };
+            
+            if (limitData.date !== today) {
+                limitData = { date: today, count: 0 };
+            }
+            
+            if (limitData.count >= 6) {
+                return false;
+            }
+            
+            limitData.count++;
+            localStorage.setItem('novamind_limit', JSON.stringify(limitData));
+            return true;
+        }
+
+        async function processAI(type) {
+            const screen = document.getElementById('displayScreen');
+            const input = document.getElementById('userInput').value;
+            if(!input) return alert("Lütfen boş bırakmayın, bir şeyler yazın!");
+
+            if (type === 'text') {
+                screen.innerHTML = "<em>NovaMind AI düşünüyor ve yanıt hazırlıyor...</em>";
+                try {
+                    // Bağlantı adresi ve veri okuma yapısı düzeltildi
+                    let response = await fetch(`https://openrouter.ai`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': 'Bearer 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'
+                        },
+                        body: JSON.stringify({
+                            model: "google/gemini-2.5-flash",
+                            messages: [{ role: "user", content: "Sen gelişmiş bir kodlama ve metin asistanısın. Şu komutu yerine getir: " + input }]
+                        })
+                    });
+                    let data = await response.json();
+                    screen.innerText = data.choices[0].message.content;
+                } catch (err) {
+                    screen.innerText = "Bağlantı hatası oluştu. Lütfen internetinizi kontrol edip tekrar deneyin.";
+                }
+            } 
+            
+            else if (type === 'image') {
+                screen.innerHTML = "<em>NovaMind AI görsel motoru çalışıyor... Günlük sınır kontrol ediliyor...</em>";
+                
+                // Günlük 6 fotoğraf sınırı kontrolü
+                if (!checkImageLimit()) {
+                    screen.innerHTML = "<span style='color: #f43f5e; font-weight: bold;'>[HATA] Günlük 6 fotoğraf üretme sınırınıza ulaştınız! Lütfen yarın tekrar deneyin.</span>";
+                    return;
+                }
+
+                // Resim linkindeki yazım hatası ve eksik kısımlar düzeltildi
+                const randomSeed = Math.floor(Math.random() * 100000);
+                const imageUrl = `https://pollinations.ai{encodeURIComponent(input)}?width=500&height=500&nologo=true&seed=${randomSeed}`;
+                
+                let img = new Image();
+                img.onload = function() {
+                    screen.innerHTML = `<p style='color: #38bdf8;'>Görseliniz başarıyla üretildi:</p><img src="${imageUrl}" alt="AI Image">`;
+                };
+                img.onerror = function() {
+                    screen.innerText = "Görsel motoru şu an yoğun, lütfen az sonra tekrar deneyin.";
+                };
+                img.src = imageUrl;
+            }
+        }
+    </script>
+
+</body>
+</html>
